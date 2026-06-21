@@ -1,5 +1,5 @@
 # [Spotfinder]
-
+(Leider habe Sie meine Einladung für das Repo nicht angenommen)
 ## Beschreibung
 Spotfinder ist eine interaktive Webanwendung, mit der Studierende und Lernende die besten kostenlosen (oder kostenpflichtigen) Lernplätze in ihrer Umgebung finden und teilen können. Eine technische Besonderheit des Projekts ist die vollständige Unabhängigkeit von externen Karten-APIs: Sowohl das Geocoding (Adressensuche) als auch die Darstellung der Kartenkacheln werden durch lokale Docker-Container (Nominatim und OSM Tile Server) offline und datenschutzkonform realisiert. Warum? Warum nicht, zum ersten Mal so gemacht :3
 
