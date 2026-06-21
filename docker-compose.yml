@@ -1,46 +1,93 @@
 services:
+  # --- Datenbank (PostgreSQL) ---
   db:
     image: postgres:15-alpine
-    container_name: spotfinder-db
+    container_name: spotfinder_db
     environment:
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: adminpassword
+      POSTGRES_USER: spotuser
+      POSTGRES_PASSWORD: spotpassword
       POSTGRES_DB: spotfinder
     ports:
-      - "5432:5432"
+      - "5467:5432" # Port 5467
     volumes:
-      - pgdata:/var/lib/postgresql/data
-      # Führt Skripte beim *ersten* Start aus (Anforderung: DB-Initialisierung)
-      - ./db-init:/docker-entrypoint-initdb.d
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U admin -d spotfinder"]
-      interval: 5s
-      retries: 5
+      - db-data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql # DB-Initialisierung
+    restart: unless-stopped
 
+  # --- Backend (Node.js/Express) ---
   backend:
     build: ./backend
-    container_name: spotfinder-backend
-    ports:
-      - "5000:5000"
+    container_name: spotfinder_backend
     environment:
       - DB_HOST=db
-      - DB_USER=admin
-      - DB_PASSWORD=adminpassword
+      - DB_PORT=5432
+      - DB_USER=spotuser
+      - DB_PASSWORD=spotpassword
       - DB_NAME=spotfinder
-      - PORT=5000
+      - PORT=6767
+      - JWT_SECRET=super_secret_retro_key_67
+    ports:
+      - "6767:6767" # Port 6767
     depends_on:
-      db:
-        condition: service_healthy
+      - db
+    restart: unless-stopped
 
+  # --- Frontend (React) ---
   frontend:
     build: ./frontend
-    container_name: spotfinder-frontend
+    container_name: spotfinder_frontend
+    command: npm run dev -- --host 0.0.0.0 --port 3067
+    tty: true
     ports:
-      - "5173:5173"
+      - "3067:3067"
     environment:
-      - VITE_API_URL=http://localhost:5000/api
+      - VITE_API_URL=http://localhost:6767
+      - VITE_MAP_URL=http://localhost:8167/tile/{z}/{x}/{y}.png
     depends_on:
       - backend
+    restart: unless-stopped
+
+  # --- Geocoding (Offline) ---
+  nominatim:
+    image: mediagis/nominatim:4.3
+    container_name: spotfinder_nominatim
+    environment:
+      PBF_URL: https://download.geofabrik.de/europe/germany/baden-wuerttemberg-latest.osm.pbf
+      REPLICATION_URL: https://download.geofabrik.de/europe/germany/baden-wuerttemberg-updates/
+      IMPORT_WIKIPEDIA: "false"
+      NOMINATIM_PASSWORD: changeme
+    ports:
+      - "8067:8080" # Port 8067
+    volumes:
+      - nominatim-data:/var/lib/postgresql/14/main
+    shm_size: 1g
+    restart: unless-stopped
+
+  # --- Kartenkacheln (Offline) ---
+  tileserver:
+    image: overv/openstreetmap-tile-server:latest
+    container_name: spotfinder_tileserver
+    environment:
+      DOWNLOAD_PBF: https://download.geofabrik.de/europe/germany/baden-wuerttemberg-latest.osm.pbf
+      DOWNLOAD_POLY: https://download.geofabrik.de/europe/germany/baden-wuerttemberg.poly
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        if [ ! -f /data/database/import.done ]; then
+          echo "=> Starte initialen Karten-Import (das dauert ein paar Minuten)..."
+          /run.sh import
+          touch /data/database/import.done
+        fi
+        echo "=> Starte Tileserver..."
+        exec /run.sh run
+    ports:
+      - "8167:80"
+    volumes:
+      - tileserver-data:/data/database/
+    restart: unless-stopped
 
 volumes:
-  pgdata:
+  db-data:
+  nominatim-data:
+  tileserver-data:

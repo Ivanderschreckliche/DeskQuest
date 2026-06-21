@@ -1,90 +1,85 @@
-# [Projektname]
+# [Spotfinder]
 
 ## Beschreibung
-Kurze Beschreibung des Projekts in 1–3 Sätzen.
-
-- Was macht das Projekt?
-- Für wen oder wofür ist es gedacht?
-- Welches Problem wird gelöst oder welche Idee wird umgesetzt?
+Spotfinder ist eine interaktive Webanwendung, mit der Studierende und Lernende die besten kostenlosen (oder kostenpflichtigen) Lernplätze in ihrer Umgebung finden und teilen können. Eine technische Besonderheit des Projekts ist die vollständige Unabhängigkeit von externen Karten-APIs: Sowohl das Geocoding (Adressensuche) als auch die Darstellung der Kartenkacheln werden durch lokale Docker-Container (Nominatim und OSM Tile Server) offline und datenschutzkonform realisiert. Warum? Warum nicht, zum ersten Mal so gemacht :3
 
 ## Umfang
 ### Abgesprochene Funktionen
-- [x] Funktion 1
-- [x] Funktion 2
-- [x] Funktion 3
+- [x] Benutzerkonten: Registrierung (Sign-Up) und Login mit JWT-Authentifizierung
+- [x] Such- & Filterfunktion: Umkreissuche (Berechnung via Haversine-Formel) und dynamische Adress-Suche
+- [x] Interaktive Karte: Visuelle Darstellung der Lern-Spots anhand ihrer Geokoordinaten auf einer lokalen Leaflet-Map
 
 ### Optionale Funktionen
-- [ ] Optionale Funktion 1
-- [ ] Optionale Funktion 2
-- [ ] Optionale Funktion 3
+- [ ] Interaktive Karte: Visuelle Darstellung der Lern-Spots anhand ihrer Geokoordinaten auf einer lokalen Leaflet-Map
+- [ ] Offline Autocomplete: Ein Dropdown-Menü schlägt während der Eingabe Adressen vor und wandelt diese im Hintergrund in Koordinaten um.
+- [ ] Sicherheits-Architektur: Implementierung von Rate-Limiting gegen Brute-Force-Angriffe und Helmet für sichere HTTP-Header(Wenns online wäre)
 
 ### Nicht umgesetzt / bewusst ausgelassen
-- [ ] Punkt, der nicht mehr umgesetzt wurde
-- [ ] Punkt, der bewusst nicht Teil des Projekts ist
+- [ ] Bewertungssystem (1-5 Sterne): Wurde initial geplant, aber zugunsten eines übersichtlicheren, minimalistischen Designs bewusst ausgelassen
+- [ ] Bild-Uploads für Spots: Überstieg den Aufwand, da ich es alleine mache
 
 ## Eingesetzte Technologien
-- Frontend: ...
-- Backend: ...
-- Datenbank / Speicherung: ...
-- Framework(s): ...
-- Weitere Bibliotheken / Tools: ...
+- Frontend: React (Vite), Axios (HTTP-Requests), React-Leaflet (Kartendarstellung)
+- Backend: Node.js, Express.js
+- Datenbank / Speicherung: PostgreSQL
+- Framework(s): Express.js, bcrypt (Passwort-Hashing), jsonwebtoken (Auth-Tokens), express-rate-limit, helmet, cors
+- Weitere Bibliotheken / Tools: Docker & Docker Compose, lokaler Nominatim-Server, lokaler OpenStreetMap-Tileserver
 
 ## Projektstruktur
-Kurze Erklärung der wichtigsten Ordner und Dateien.
+Kurze Erklärung der wichtigsten Ordner und Dateien
 
-- `src/...` – Beschreibung
-- `app/...` – Beschreibung
-- `docs/...` – Beschreibung
+- `backend/...` – Enthält die Node.js/Express-Serverlogik, API-Routen, Datenbankanbindung und Sicherheits-Middlewares
+- `frontend/...` – Beinhaltet die React-Applikation (Vite), UI, Leaflet-Kartenkomponenten und Frontend-Logik
+- `db/...` – Speichert das `init.sql`-Skript für den automatischen Aufbau der PostgreSQL-Datenbank und der Testnutzer beim ersten Start
+- `docker-compose.yml` – Die zentrale Konfigurationsdatei, die alle Docker-Container (Microservices) vernetzt und orchestriert
 
 ## Setup
 ### Voraussetzungen
-- ...
-- ...
+- Installiertes Docker und Docker Compose (z.B. Docker Desktop)
+- Mindestens 2-3 GB freier Arbeitsspeicher für die Offline-Karten-Container
+- (Optional) Node.js, falls lokal ohne Docker entwickelt werden soll
 
 ### Lokales Starten
 1. Repository klonen
-2. Abhängigkeiten installieren
-3. Projekt starten
+2. In backend/ und frontend/ jeweils npm install ausführen
+3. PostgreSQL-Datenbank lokal aufsetzen und .env im Backend konfigurieren
+4. Mit npm start bzw. npm run dev starten
 
 ### Start mit Container
-- Wie wird das Projekt mit Docker / Docker Compose / Kubernetes gestartet?
-- Welche Befehle sind notwendig?
-- Welche Dienste werden dabei gestartet?
+1. Im Hauptverzeichnis (wo die docker-compose.yml liegt) das Terminal öffnen
+2. Befehl ausführen: docker-compose up --build -d
+Zum Stoppen und Löschen der Datenbank (Reset): docker-compose down -v
 
 ## Tests
 ### Was wurde getestet?
-- Welche wichtigen Funktionen oder kritischen Bereiche wurden geprüft?
-- Welche Randfälle wurden berücksichtigt?
+- Authentifizierung: JWT-Erstellung bei Login, Ablehnung ungültiger Tokens, Hash-Vergleich (Bcrypt) bei falschen Passwörtern
+- Autorisierung: Ein User kann nur seine eigenen Spots bearbeiten (PUT) oder löschen (DELETE). Die Backend-Logik prüft dies rigoros via Token-ID
+- Geocoding & Filter: Wandlung von Texteingaben ("Mannheim") in Koordinaten und korrekte Filterung der Einträge anhand des eingestellten Radius (Haversine-Formel)
+- Security: Rate-Limiter blockiert IP nach 100 Anfragen in 15 Minuten
 
 ### Wie wurde getestet?
 - Manuell getestet:
-  - ...
-- Automatisiert getestet:
-  - ...
+  - Überprüfung der "Debounce"-Suche im Frontend (Requests werden nicht bei jedem Tastenanschlag, sondern verzögert gesendet)
+- Testen des Offline-Verhaltens der Karte
 
 ### Testen des Projekts
-1. ...
-2. ...
-3. ...
+1. Anwendung über http://localhost:3067 im Browser aufrufen
+2. Einen Standort in die Suchleiste tippen (z.B."Schloss") und prüfen, ob die Liste/Karte sich anpasst.
+3. Rechts über "Sign-Up" einen neuen Account erstellen und anschließend einloggen
+4. Einen neuen Lern-Spot über das Formular eintragen (die Autocomplete-Vorschläge nutzen!)
+5. Den eigenen Eintrag über "Meine Spots" filtern und auf "Bearbeiten" oder "Löschen" klicken
 
 ## Users
 <!--
-| Name | Passwort |
-| --- | --- |
-| admin | Admin-1234! |
-| user1 | User1-1234! |
-| user2 | User2-1234! |
+| BIGBIGBIGMARS | EVENBIGGER |
 -->
 
 ## Bekannte Einschränkungen
-- Welche Punkte sind noch offen?
-- Welche Einschränkungen hat das Projekt?
-- Was würde man in einer nächsten Version verbessern?
+- Karten-Region: Um die Startzeit und den Speicherplatz der Docker-Container gering zu halten, sind die Offline-Karten und das Geocoding aktuell auf Baden-Württemberg beschränkt. Orte außerhalb dieses Bundeslandes werden vom lokalen Server nicht gefunden
+- Passwort-Reset: Eine "Passwort vergessen"-Funktion via E-Mail ist im aktuellen Build (aufgrund des fehlenden SMTP-Servers) noch nicht integriert
+- Verbesserungspotenzial: In einer nächsten Version könnten User Profile-Tags ("Leise", "Steckdosen vorhanden", "WLAN") zu den Spots hinzufügen
 
 ## Contributors
 <!--
-| Name | Matrikel number |
-| --- | --- |
-| name | matrikel no |
-| name | matrikel no |
+| Ivan Korobchenko | 9109785 |
 -->
