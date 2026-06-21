@@ -70,9 +70,8 @@ Zum Stoppen und Löschen der Datenbank (Reset): docker-compose down -v
 5. Den eigenen Eintrag über "Meine Spots" filtern und auf "Bearbeiten" oder "Löschen" klicken
 
 ## Users
-<!--
 | BIGBIGBIGMARS | EVENBIGGER |
--->
+
 
 ## Bekannte Einschränkungen
 - Karten-Region: Um die Startzeit und den Speicherplatz der Docker-Container gering zu halten, sind die Offline-Karten und das Geocoding aktuell auf Baden-Württemberg beschränkt. Orte außerhalb dieses Bundeslandes werden vom lokalen Server nicht gefunden
@@ -80,6 +79,4 @@ Zum Stoppen und Löschen der Datenbank (Reset): docker-compose down -v
 - Verbesserungspotenzial: In einer nächsten Version könnten User Profile-Tags ("Leise", "Steckdosen vorhanden", "WLAN") zu den Spots hinzufügen
 
 ## Contributors
-<!--
 | Ivan Korobchenko | 9109785 |
--->
